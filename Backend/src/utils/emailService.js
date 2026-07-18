@@ -1,74 +1,40 @@
-const fs = require('fs');
-const path = require('path');
+// emailService.js — Console-log fallback (no SMTP configured)
+// In production, replace the sendMail logic with nodemailer + real SMTP credentials.
 
-// users can easily view sent emails
-const logFilePath = path.join(__dirname, '../../../sent_emails.log');
+const sendOTP = async (toEmail, otp, purpose = 'login') => {
+    const subject =
+        purpose === 'registration'
+            ? 'SmartGN – Email Verification Code'
+            : 'SmartGN – Login Verification Code';
 
-/**
- * Sends a 6-digit OTP code to the specified email address
- * @param {string} email - Recipient email
- * @param {string} otp - 6-digit OTP code
- * @param {string} purpose - Purpose of OTP ('registration' or 'login')
- * @returns {Promise<boolean>}
- */
-
-exports.sendOTP = async (email, otp, purpose) => {
-  const subject = `SmartGN - Two-Factor Authentication OTP (${purpose})`;
-  const message = `
-=============================================================
-To: ${email}
-Subject: ${subject}
-Date: ${new Date().toLocaleString()}
--------------------------------------------------------------
-Your 6-digit OTP verification code is:
-
-                     [ ${otp} ]
-
-This code is valid for 5 minutes.
-Please enter this code on the SmartGN portal to proceed.
-Do not share this code with anyone.
-=============================================================
+    const body = `
+==============================
+  SmartGN Verification Code
+==============================
+Purpose  : ${purpose.toUpperCase()}
+Email    : ${toEmail}
+OTP Code : ${otp}
+Expires  : 5 minutes
+==============================
+(This is a dev-mode console log. Configure SMTP to send real emails.)
 `;
 
-// 1. Log to server console
-  console.log(message);
+    // DEV MODE: Print to console instead of sending email
+    console.log('\n📧 [EMAIL SERVICE - DEV MODE]');
+    console.log(`To      : ${toEmail}`);
+    console.log(`Subject : ${subject}`);
+    console.log(body);
 
-  // 2. Append to logs file
-  try {
-    const dir = path.dirname(logFilePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.appendFileSync(logFilePath, message + '\n');
-    console.log(`✉️ Email log successfully written to: ${logFilePath}`);
-  } catch (err) {
-    console.error('Error writing to email log file:', err);
-  }
-
-  // Optional configuration 
-  if (process.env.SMTP_HOST && process.env.SMTP_USER) {
-    try {
-      const nodemailer = require('nodemailer');
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: parseInt(process.env.SMTP_PORT || '587', 10),
-        secure: process.env.SMTP_SECURE === 'true',
-        auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS
-        }
-      });
-      await transporter.sendMail({
-        from: `"SmartGN Portal" <${process.env.SMTP_USER}>`,
-        to: email,
-        subject: subject,
-        text: `Your SmartGN 6-digit OTP code is: ${otp}. Valid for 5 minutes.`
-      });
-      console.log(`✉️ Real email successfully sent to ${email} via SMTP.`);
-    } catch (nodemailerError) {
-      console.error('Nodemailer failed, fell back to console/file logging:', nodemailerError.message);
-    }
-  }
-
-  return true;
+    // Return a resolved promise so calling code doesn't break
+    return Promise.resolve({ accepted: [toEmail], mode: 'console' });
 };
+
+const sendNotification = async (toEmail, subject, message) => {
+    console.log('\n📧 [EMAIL NOTIFICATION - DEV MODE]');
+    console.log(`To      : ${toEmail}`);
+    console.log(`Subject : ${subject}`);
+    console.log(`Message : ${message}`);
+    return Promise.resolve({ accepted: [toEmail], mode: 'console' });
+};
+
+module.exports = { sendOTP, sendNotification };

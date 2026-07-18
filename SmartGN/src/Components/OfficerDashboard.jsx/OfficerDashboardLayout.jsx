@@ -9,19 +9,24 @@ function OfficerDashboardLayout() {
   const navigate = useNavigate();
   const { lang } = useLanguage();
 
+  // Get officer's name from localStorage (set during login)
+  const officerName = localStorage.getItem("smartgn_user_name") || "Officer";
+  const firstName = officerName.split(" ")[0];
+
   const DashboardLayoutTranslations = {
     EN: {
-      greeting: "Have a Nice Day Kamal!",
+      greeting: `Have a Nice Day, ${firstName}!`,
     },
     SI: {
-      greeting: "සුභ දවසක් Kamal!",
+      greeting: `සුභ දවසක්, ${firstName}!`,
     },
     TA: {
-      greeting: "இனிய நாள் Kamal!",
+      greeting: `இனிய நாள், ${firstName}!`,
     },
   };
 
   const t = DashboardLayoutTranslations[lang] || DashboardLayoutTranslations.EN;
+
   return (
     <>
       <div className="flex text-xl sm:text-2xl md:text-3xl lg:text-[24px] font-medium text-[#1B365D] border-b border-[#2D37482D] pb-2 sm:pb-2.5 md:pb-3 lg:pb-[10px] mt-12 sm:mt-14 md:mt-16 lg:mt-[60px] mx-4 sm:mx-6 md:mx-8 lg:mx-[30px]">

@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useLanguage } from "../../utils/translate";
+import { getAuthHeaders } from "../../utils/api";
 import totalResidentsIcon from "../../assets/location_away_24dp_D69E2E_FILL0_wght400_GRAD0_opsz24.svg";
 import totalPendingIcon from "../../assets/pending_actions_24dp_D69E2E_FILL0_wght400_GRAD0_opsz24.svg";
 import disasterIcon from "../../assets/flood_24dp_D69E2E_FILL0_wght400_GRAD0_opsz24.svg";
@@ -7,49 +8,74 @@ import disasterIcon from "../../assets/flood_24dp_D69E2E_FILL0_wght400_GRAD0_ops
 function OfficerCardLayout() {
   const { lang } = useLanguage();
 
-  // TRANSLATION OBJECTS
   const CardLayoutTranslations = {
     EN: {
       Card1Title: "Total Residents",
-      Card2Title: "Total Pending requests",
-      Card3Title: "Active Disaster",
+      Card2Title: "Pending Requests",
+      Card3Title: "Active Disasters",
     },
     SI: {
-      Card1Title: "අනුමැතිය ලැබීමට නියමිත හමුවීම් සඳහා ඉල්ලීම්",
-      Card2Title: "අනුමත හමුවීම් සඳහා ඉල්ලීම්",
-      Card3Title: "හමුවක් වෙන්කරන්න",
+      Card1Title: "මුළු පදිංචිකරුවන්",
+      Card2Title: "නිරවුල් නොකළ ඉල්ලීම්",
+      Card3Title: "ක්‍රියාශීලී ආපදා",
     },
     TA: {
-      Card1Title: "நிலுவையில் உள்ள சந்திப்பு கோரிக்கைகள்",
-      Card2Title: "அங்கீகாரம் பெற்ற சந்திப்பு கோரிக்கைகள்",
-      Card3Title: "சந்திப்பை பதிவு செய்யவும்",
+      Card1Title: "மொத்த குடியிருப்பாளர்கள்",
+      Card2Title: "நிலுவையிலுள்ள கோரிக்கைகள்",
+      Card3Title: "செயலில் உள்ள பேரிடர்கள்",
     },
   };
 
-  // Select the appropriate translation based on current language
   const t = CardLayoutTranslations[lang] || CardLayoutTranslations.EN;
 
-  // ============================================================================
-  // CARD ARRAY - Pass function references (NOT function calls!)
-  // ============================================================================
+  const [stats, setStats] = useState({
+    totalResidents: "—",
+    pendingRequests: "—",
+    activeDisasters: "—",
+  });
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await fetch("/api/users/officer/dashboard-stats", {
+          headers: getAuthHeaders(),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const pending =
+          (data.pendingCertificates || 0) +
+          (data.pendingAppointments || 0) +
+          (data.pendingAllowances || 0);
+        setStats({
+          totalResidents: data.totalResidents ?? "—",
+          pendingRequests: pending,
+          activeDisasters: data.pendingDisasters ?? "—",
+        });
+      } catch (err) {
+        console.error("Failed to load officer stats:", err);
+      }
+    };
+    fetchStats();
+  }, []);
+
   const cards = [
     {
       id: 1,
       icon: totalResidentsIcon,
       title: t.Card1Title,
-      count: 10000,
+      count: stats.totalResidents,
     },
     {
       id: 2,
       icon: totalPendingIcon,
       title: t.Card2Title,
-      count: 500,
+      count: stats.pendingRequests,
     },
     {
       id: 3,
       icon: disasterIcon,
       title: t.Card3Title,
-      count: 10,
+      count: stats.activeDisasters,
     },
   ];
 
@@ -58,16 +84,14 @@ function OfficerCardLayout() {
       {cards.map((card) => (
         <div
           key={card.id}
-          className="bg-[#E2E8F0] gap-[5px] rounded-2xl p-[15px] flex flex-col items-center border border-[#2D37482D]"
+          className="bg-[#E2E8F0] gap-[5px] rounded-2xl p-[15px] flex flex-col items-center border border-[#2D37482D] transition-all duration-200 hover:shadow-md hover:scale-[1.02]"
         >
           <img src={card.icon} alt="card icon" className="w-[50px]" />
-
           <div className="flex flex-col items-center">
             <span className="text-[16px] font-regular text-[#2D3748] text-center">
               {card.title}
             </span>
-
-            <span className="text-[20px] font-medium text-[#2D3748]">
+            <span className="text-[24px] font-bold text-[#1B365D] mt-1">
               {card.count}
             </span>
           </div>

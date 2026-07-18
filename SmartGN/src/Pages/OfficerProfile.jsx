@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { translations, useLanguage } from "../utils/translate";
+import { getAuthHeaders } from "../utils/api";
 import Footer from "../Components/Common/Footer";
 import OfficerNavbar from "../Components/Common/OfficerNavbar";
 import profileIcon from "../assets/account_circle_24dp_2D3748_FILL0_wght400_GRAD0_opsz24.svg";
@@ -49,31 +50,45 @@ function OfficerProfile({ onOpenHelp }) {
   const [editIdCardFront, setEditIdCardFront] = useState(null);
   const [editIdCardBack, setEditIdCardBack] = useState(null);
 
-  // Initialize and load from localStorage
+  // Initialize from API first, fall back to localStorage
   useEffect(() => {
-    const saved = localStorage.getItem("smartgn_officer_profile");
-    if (saved) {
-      setProfile(JSON.parse(saved));
-    } else {
-      const defaultProfile = {
-        firstName: "Kamal",
-        lastName: "Perera",
-        fullName: "Dissanayake Mudiyanselage Kamal Perera",
-        division: "Colombo, Borella",
-        serviceTime: "2",
-        email: "Nirmal.Perera@example.com",
-        mobile: "0703564478",
-        profilePhoto: null,
-        idCardFront: null,
-        idCardBack: null,
-      };
-      localStorage.setItem(
-        "smartgn_officer_profile",
-        JSON.stringify(defaultProfile),
-      );
-      setProfile(defaultProfile);
-    }
+    const fetchProfile = async () => {
+      try {
+        const res = await fetch("/api/users/officer/profile", {
+          headers: getAuthHeaders(),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const mapped = {
+            firstName: data.full_name ? data.full_name.split(" ")[0] : "",
+            lastName: data.full_name ? data.full_name.split(" ").slice(1).join(" ") : "",
+            fullName: data.full_name || "",
+            division: data.division_name || "",
+            district: data.district || "",
+            grade: data.grade || "",
+            email: data.email || "",
+            mobile: data.mobile || "",
+            username: data.username || "",
+            serviceTime: data.appointment_date
+              ? Math.round((Date.now() - new Date(data.appointment_date).getTime()) / (1000 * 60 * 60 * 24 * 365)).toString()
+              : "—",
+            profilePhoto: null,
+            idCardFront: null,
+            idCardBack: null,
+          };
+          setProfile(mapped);
+          localStorage.setItem("smartgn_officer_profile", JSON.stringify(mapped));
+        } else {
+          throw new Error("API failed");
+        }
+      } catch {
+        const saved = localStorage.getItem("smartgn_officer_profile");
+        if (saved) setProfile(JSON.parse(saved));
+      }
+    };
+    fetchProfile();
   }, []);
+
 
   // Enter edit mode uploader
   const handleEnterEdit = () => {
